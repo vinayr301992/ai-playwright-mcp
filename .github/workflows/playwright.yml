@@ -16,9 +16,11 @@ permissions:
   contents: read
 
 jobs:
-  playwright:
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      report_generated: ${{ steps.report-check.outputs.report_generated }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -47,19 +49,56 @@ jobs:
       - name: Run all Playwright tests
         run: npm test
 
+      - name: Check for generated Playwright HTML report
+        id: report-check
+        if: always()
+        run: |
+          if [ -f playwright-report/index.html ]; then
+            echo "report_generated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "report_generated=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Generate Allure report
         if: ${{ always() && hashFiles('allure-results/**') != '' }}
         run: npm run report:allure
 
-      - name: Upload Playwright and Allure reports
+      - name: Upload test results and reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-and-allure-reports-${{ github.run_number }}
           path: |
             playwright-report/
+            test-results/
             allure-results/
             allure-report/
-            test-results/
           if-no-files-found: warn
           retention-days: 14
+
+  deploy:
+    needs: test
+    if: ${{ always() && needs.test.outputs.report_generated == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download Playwright test artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: playwright-and-allure-reports-${{ github.run_number }}
+          path: downloaded-artifacts
+
+      - name: Upload Playwright HTML report to GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: downloaded-artifacts/playwright-report
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
