@@ -1,3 +1,4 @@
+const { expect } = require('@playwright/test');
 const { BasePage } = require('./BasePage');
 const { LOCATORS } = require('../utils/Locators');
 const { parseCurrency } = require('../utils/currency');
@@ -6,6 +7,7 @@ class CartPage extends BasePage {
   constructor(page) {
     super(page);
     this.cartItems = this.element(LOCATORS.cart.items);
+    this.cartBadge = this.element(LOCATORS.inventory.cartBadge);
     this.title = this.element(LOCATORS.cart.title);
     this.continueShoppingButton = this.element(LOCATORS.cart.continueShoppingButton);
     this.checkoutButton = this.element(LOCATORS.cart.checkoutButton);
@@ -36,7 +38,14 @@ class CartPage extends BasePage {
   }
 
   async getItems() {
-    await this.waitFor(this.cartItems.first());
+    const badgeCount = await this.cartBadge.count();
+    const expectedItemCount =
+      badgeCount === 0 ? 0 : Number(await this.getText(this.cartBadge));
+    if (!Number.isInteger(expectedItemCount) || expectedItemCount < 0) {
+      throw new Error('The shopping cart badge did not contain a valid item count.');
+    }
+
+    await expect(this.cartItems).toHaveCount(expectedItemCount);
     const items = await this.cartItems.all();
     const details = [];
     for (const item of items) {
