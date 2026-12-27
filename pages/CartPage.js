@@ -36,6 +36,7 @@ class CartPage extends BasePage {
   }
 
   async getItems() {
+    await this.waitFor(this.cartItems.first());
     const items = await this.cartItems.all();
     const details = [];
     for (const item of items) {
