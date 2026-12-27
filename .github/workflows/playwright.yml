@@ -2,7 +2,14 @@ name: SauceDemo Playwright
 
 on:
   push:
+    branches:
+      - main
   pull_request:
+    branches:
+      - main
+  # 11:00 IST is 05:30 UTC.
+  schedule:
+    - cron: '30 5 * * 3'
   workflow_dispatch:
 
 permissions:
@@ -12,13 +19,6 @@ jobs:
   playwright:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      MYSQL_HOST: ${{ secrets.MYSQL_HOST }}
-      MYSQL_PORT: ${{ secrets.MYSQL_PORT }}
-      MYSQL_USER: ${{ secrets.MYSQL_USER }}
-      MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
-      MYSQL_DATABASE: ${{ secrets.MYSQL_DATABASE }}
-      MYSQL_SSL: ${{ secrets.MYSQL_SSL }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -55,7 +55,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-and-allure-reports
+          name: playwright-and-allure-reports-${{ github.run_number }}
           path: |
             playwright-report/
             allure-results/
