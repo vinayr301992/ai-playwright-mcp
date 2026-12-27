@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+
+# Playwright generated reports
+playwright-report/
+test-results/
+playwright/.cache/
+
+# Allure generated reports and results
+allure-results/
+allure-report/
+
+# Screenshots and browser recordings
+screenshots/
+videos/
+*.webm
+
+# Trace files
+*.zip
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log*
+npm-debug.log*
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE settings
+.vscode/
+.idea/
+
+# Coverage
+coverage/
